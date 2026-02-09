@@ -56,6 +56,15 @@ func (a *analyzer) Analyze(r plugin.AnalyzerResource) (plugin.AnalyzeResponse, e
 	//     Controller, there is a very different schema we would need to follow. It's possible we should
 	//     make the schema translation pluggable and customizable for certain policy packs and/or providers.
 	obj := r.Properties.Mappable()
+
+	// Inject resource metadata so Rego policies can access input.type and input.__name.
+	// Properties.Mappable() only returns the resource's own properties; without this,
+	// any rule that gates on input.type silently evaluates to undefined and produces
+	// zero violations.
+	obj["type"] = string(r.Type)
+	obj["__name"] = r.Name
+	obj["urn"] = string(r.URN)
+
 	results, err := a.e.evalPolicyPack(context.Background(), a.pack, obj)
 	if err != nil {
 		return plugin.AnalyzeResponse{}, err
